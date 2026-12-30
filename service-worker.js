@@ -1,4 +1,4 @@
-const CACHE_NAME = "assembleia-v2";
+const CACHE_NAME = "assembleia-v3";
 const ASSETS = [
   "./",
   "./index.html",
@@ -25,7 +25,7 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   // Não guarda chamadas da API em cache fixo para não falhar buscas novas
-  if (event.request.url.includes("bible-api.com")) {
+  if (event.request.url.includes("bolls.life")) { {
     event.respondWith(fetch(event.request));
     return;
   }
