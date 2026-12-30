@@ -1,4 +1,4 @@
-const STORAGE_KEY = "assembleia_state_v1";
+const STORAGE_KEY = "assembleia_state_v2";
 
 const defaultState = {
   xp: 0,
@@ -6,12 +6,20 @@ const defaultState = {
   hearts: 5,
   lastActiveDate: null,
   completedLessons: [],
-  notes: []
+  notes: [],
+  solved4x4: false
 };
 
 let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || { ...defaultState };
 let currentLesson = null;
-let currentStep = -1; // -1 = reading card
+let currentStep = -1;
+let editingNoteIndex = null;
+let deferredPrompt = null;
+
+// Estado do jogo 4x4
+let remainingTiles = [];
+let selectedTiles = [];
+let solvedCategories = [];
 
 function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -39,39 +47,48 @@ function registerActivity() {
 function switchTab(tab) {
   document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
   document.getElementById(`view-${tab}`).classList.add("active");
-
   document.querySelectorAll(".nav-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === tab);
   });
-
-  if (tab === "trilha") renderPath();
+  if (tab === "trilha") renderUnits();
   if (tab === "notas") renderNotes();
 }
 
-function renderPath() {
-  const pathEl = document.getElementById("lesson-path");
-  pathEl.innerHTML = "";
-  const lessons = APP_DATA.units[0].lessons;
+// ---------- TRILHA & UNIDADES ----------
+function renderUnits() {
+  const container = document.getElementById("units-container");
+  container.innerHTML = "";
 
-  lessons.forEach((lesson, index) => {
-    const isDone = state.completedLessons.includes(lesson.id);
-    const wrapper = document.createElement("div");
-    wrapper.style.display = "flex";
-    wrapper.style.flexDirection = "column";
-    wrapper.style.alignItems = "center";
+  APP_DATA.units.forEach((unit) => {
+    const unitBlock = document.createElement("div");
+    unitBlock.innerHTML = `<div class="unit-header"><h2>${unit.title}</h2></div>`;
 
-    const btn = document.createElement("button");
-    btn.className = `node-btn ${isDone ? "done" : ""}`;
-    btn.textContent = isDone ? "✓" : index + 1;
-    btn.onclick = () => startLesson(lesson);
+    const pathEl = document.createElement("div");
+    pathEl.className = "path";
 
-    const label = document.createElement("div");
-    label.className = "node-label";
-    label.textContent = lesson.title;
+    unit.lessons.forEach((lesson, index) => {
+      const isDone = state.completedLessons.includes(lesson.id);
+      const wrapper = document.createElement("div");
+      wrapper.style.display = "flex";
+      wrapper.style.flexDirection = "column";
+      wrapper.style.alignItems = "center";
 
-    wrapper.appendChild(btn);
-    wrapper.appendChild(label);
-    pathEl.appendChild(wrapper);
+      const btn = document.createElement("button");
+      btn.className = `node-btn ${isDone ? "done" : ""}`;
+      btn.textContent = isDone ? "✓" : index + 1;
+      btn.onclick = () => startLesson(lesson);
+
+      const label = document.createElement("div");
+      label.className = "node-label";
+      label.textContent = lesson.title;
+
+      wrapper.appendChild(btn);
+      wrapper.appendChild(label);
+      pathEl.appendChild(wrapper);
+    });
+
+    unitBlock.appendChild(pathEl);
+    container.appendChild(unitBlock);
   });
 }
 
@@ -85,7 +102,6 @@ function startLesson(lesson) {
 
 function renderLessonStep() {
   const container = document.getElementById("lesson-container");
-
   if (currentStep === -1) {
     container.innerHTML = `
       <h3>${currentLesson.title}</h3>
@@ -103,7 +119,6 @@ function renderLessonStep() {
     }
     registerActivity();
     saveState();
-
     container.innerHTML = `
       <h3>Lição Concluída! 🎉</h3>
       <p style="margin-top: 8px;">Você ganhou <strong>+${currentLesson.xp} XP</strong> e manteve sua ofensiva.</p>
@@ -123,7 +138,7 @@ function renderLessonStep() {
   container.innerHTML = `
     <p style="font-size: 0.85rem; color: var(--muted);">Pergunta ${currentStep + 1} de ${currentLesson.questions.length}</p>
     <h3 style="margin-top: 8px;">${q.prompt}</h3>
-    <div id="options-list">${optionsHTML}</div>
+    <div>${optionsHTML}</div>
     <p id="quiz-feedback" class="feedback"></p>
     <button id="next-btn" class="btn" style="display:none;" onclick="nextLessonStep()">Continuar</button>
   `;
@@ -133,7 +148,6 @@ function checkAnswer(selected, correct, btnEl) {
   const buttons = document.querySelectorAll(".option-btn");
   buttons.forEach((b) => (b.disabled = true));
   const feedback = document.getElementById("quiz-feedback");
-
   if (selected === correct) {
     btnEl.classList.add("correct");
     feedback.style.color = "var(--primary)";
@@ -146,7 +160,6 @@ function checkAnswer(selected, correct, btnEl) {
     if (state.hearts > 0) state.hearts -= 1;
     saveState();
   }
-
   document.getElementById("next-btn").style.display = "block";
 }
 
@@ -155,18 +168,139 @@ function nextLessonStep() {
   renderLessonStep();
 }
 
-function renderDailyVerse() {
-  const idx = new Date().getDate() % APP_DATA.dailyVerses.length;
-  const v = APP_DATA.dailyVerses[idx];
-  document.getElementById("daily-ref").textContent = v.ref;
-  document.getElementById("daily-summary").textContent = v.summary;
+// ---------- JOGO 4 POR 4 ----------
+function openConnectionsGame() {
+  solvedCategories = [];
+  selectedTiles = [];
+  remainingTiles = APP_DATA.connectionsGame.groups
+    .flatMap((g) => g.items)
+    .sort(() => Math.random() - 0.5);
+
+  document.getElementById("game-4x4-feedback").textContent = "";
+  document.querySelectorAll(".view").forEach((v) => v.classList.remove("active"));
+  document.getElementById("view-4x4").classList.add("active");
+  render4x4();
 }
 
+function render4x4() {
+  const solvedEl = document.getElementById("solved-groups");
+  solvedEl.innerHTML = solvedCategories
+    .map(
+      (g) => `
+      <div class="solved-group" style="background:${g.color}">
+        <strong>${g.category}</strong><br>${g.items.join(", ")}
+      </div>`
+    )
+    .join("");
+
+  const gridEl = document.getElementById("grid-4x4");
+  gridEl.innerHTML = "";
+  remainingTiles.forEach((item) => {
+    const btn = document.createElement("button");
+    btn.className = `tile-4x4 ${selectedTiles.includes(item) ? "selected" : ""}`;
+    btn.textContent = item;
+    btn.onclick = () => toggle4x4Tile(item);
+    gridEl.appendChild(btn);
+  });
+}
+
+function toggle4x4Tile(item) {
+  if (selectedTiles.includes(item)) {
+    selectedTiles = selectedTiles.filter((t) => t !== item);
+  } else if (selectedTiles.length < 4) {
+    selectedTiles.push(item);
+  }
+  render4x4();
+}
+
+function check4x4Selection() {
+  const feedback = document.getElementById("game-4x4-feedback");
+  if (selectedTiles.length !== 4) {
+    feedback.style.color = "var(--danger)";
+    feedback.textContent = "Selecione exatamente 4 termos.";
+    return;
+  }
+
+  const match = APP_DATA.connectionsGame.groups.find(
+    (g) =>
+      !solvedCategories.includes(g) &&
+      selectedTiles.every((t) => g.items.includes(t))
+  );
+
+  if (match) {
+    solvedCategories.push(match);
+    remainingTiles = remainingTiles.filter((t) => !match.items.includes(t));
+    selectedTiles = [];
+    feedback.style.color = "var(--primary)";
+    feedback.textContent = `Excelente! Encontraste "${match.category}".`;
+
+    if (solvedCategories.length === APP_DATA.connectionsGame.groups.length && !state.solved4x4) {
+      state.solved4x4 = true;
+      state.xp += APP_DATA.connectionsGame.xp;
+      registerActivity();
+      saveState();
+      feedback.textContent = `Parabéns! Completaste o 4 por 4 (+${APP_DATA.connectionsGame.xp} XP)!`;
+    }
+  } else {
+    feedback.style.color = "var(--danger)";
+    feedback.textContent = "Esses 4 termos não formam um grupo. Tenta novamente!";
+    selectedTiles = [];
+  }
+  render4x4();
+}
+
+// ---------- BÍBLIA API ----------
+function initBibleSelector() {
+  const select = document.getElementById("bible-book");
+  select.innerHTML = APP_DATA.bibleBooks
+    .map((b, i) => `<option value="${i}">${b.name}</option>`)
+    .join("");
+}
+
+async function renderDailyVerse() {
+  const ref = APP_DATA.dailyRefs[new Date().getDate() % APP_DATA.dailyRefs.length];
+  document.getElementById("daily-ref").textContent = ref;
+  document.getElementById("daily-summary").textContent = "A carregar versículo...";
+
+  try {
+    const res = await fetch(`https://bible-api.com/${encodeURIComponent(ref)}?translation=almeida`);
+    const data = await res.json();
+    document.getElementById("daily-summary").textContent = data.text.trim();
+  } catch {
+    document.getElementById("daily-summary").textContent =
+      "Sem ligação à internet no momento. Abre novamente quando tiveres dados.";
+  }
+}
+
+async function loadBibleChapter() {
+  const bookIndex = document.getElementById("bible-book").value;
+  const chapter = Math.max(1, parseInt(document.getElementById("bible-chapter").value, 10) || 1);
+  const book = APP_DATA.bibleBooks[bookIndex];
+  const statusEl = document.getElementById("chapter-status");
+  const textEl = document.getElementById("chapter-text");
+
+  statusEl.textContent = `A carregar ${book.name} ${chapter}...`;
+  textEl.textContent = "";
+
+  try {
+    const query = `${book.api} ${chapter}`;
+    const res = await fetch(`https://bible-api.com/${encodeURIComponent(query)}?translation=almeida`);
+    const data = await res.json();
+    statusEl.textContent = `${book.name} ${chapter}`;
+    textEl.textContent = data.verses
+      ? data.verses.map((v) => `${v.verse}. ${v.text.trim()}`).join("\n")
+      : data.text.trim();
+  } catch {
+    statusEl.textContent = "Não foi possível carregar o capítulo agora (verifica a internet).";
+  }
+}
+
+// ---------- NOTAS (COM EDITAR & APAGAR) ----------
 function saveDailyVerseToNotes() {
   const ref = document.getElementById("daily-ref").textContent;
   const summary = document.getElementById("daily-summary").textContent;
   state.notes.unshift({
-    title: `Leitura: ${ref}`,
+    title: `Versículo: ${ref}`,
     body: summary,
     date: new Date().toLocaleDateString("pt-MZ")
   });
@@ -174,18 +308,41 @@ function saveDailyVerseToNotes() {
   switchTab("notas");
 }
 
-function addNote() {
+function addOrUpdateNote() {
   const titleEl = document.getElementById("note-title");
   const bodyEl = document.getElementById("note-body");
   if (!bodyEl.value.trim()) return;
 
-  state.notes.unshift({
+  const noteObj = {
     title: titleEl.value.trim() || "Nota Espiritual",
     body: bodyEl.value.trim(),
     date: new Date().toLocaleDateString("pt-MZ")
-  });
+  };
+
+  if (editingNoteIndex !== null) {
+    state.notes[editingNoteIndex] = noteObj;
+    editingNoteIndex = null;
+    document.getElementById("save-note-btn").textContent = "Salvar Nota";
+  } else {
+    state.notes.unshift(noteObj);
+  }
+
   titleEl.value = "";
   bodyEl.value = "";
+  saveState();
+  renderNotes();
+}
+
+function editNote(index) {
+  const n = state.notes[index];
+  document.getElementById("note-title").value = n.title;
+  document.getElementById("note-body").value = n.body;
+  editingNoteIndex = index;
+  document.getElementById("save-note-btn").textContent = "Atualizar Nota";
+}
+
+function deleteNote(index) {
+  state.notes.splice(index, 1);
   saveState();
   renderNotes();
 }
@@ -198,28 +355,46 @@ function renderNotes() {
   }
   list.innerHTML = state.notes
     .map(
-      (n) => `
+      (n, idx) => `
       <div class="note-item">
         <strong>${n.title}</strong>
         <p style="font-size: 0.8rem; color: var(--muted);">${n.date}</p>
         <p style="margin-top: 6px; font-size: 0.92rem;">${n.body}</p>
+        <div class="note-actions">
+          <button class="small-btn" onclick="editNote(${idx})">Editar</button>
+          <button class="small-btn danger" onclick="deleteNote(${idx})">Apagar</button>
+        </div>
       </div>
     `
     )
     .join("");
 }
 
+// ---------- COMPARTILHAR & INSTALAR ----------
 function copyShareLink() {
   navigator.clipboard.writeText(window.location.href).then(() => {
     document.getElementById("share-feedback").textContent = "Link copiado!";
   });
 }
 
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const installBtn = document.getElementById("install-pwa-btn");
+  installBtn.style.display = "block";
+  installBtn.onclick = async () => {
+    deferredPrompt.prompt();
+    deferredPrompt = null;
+    installBtn.style.display = "none";
+  };
+});
+
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("./service-worker.js").catch(() => {});
 }
 
 updateStatsUI();
-renderPath();
+renderUnits();
+initBibleSelector();
 renderDailyVerse();
 renderNotes();

@@ -21,28 +21,55 @@
   <main>
     <!-- TAB 1: TRILHA -->
     <section id="view-trilha" class="view active">
-      <div class="unit-header">
-        <h2 id="unit-title">Unidade 1: Parábolas de Jesus</h2>
-        <p style="font-size: 0.88rem; opacity: 0.9; margin-top: 4px;">
-          Complete uma lição por dia para manter sua ofensiva!
+      <div id="units-container"></div>
+      <div class="card" style="text-align:center;">
+        <h3>🧩 Desafio da Semana (4 por 4)</h3>
+        <p style="font-size:0.88rem; color:var(--muted); margin-top:4px;">
+          Agrupe 4 palavras bíblicas relacionadas para ganhar +40 XP!
         </p>
+        <button class="btn" onclick="openConnectionsGame()">Jogar 4 por 4</button>
       </div>
-      <div id="lesson-path" class="path"></div>
     </section>
 
-    <!-- QUIZ MODAL / VIEW -->
+    <!-- QUIZ VIEW -->
     <section id="view-lesson" class="view">
       <div id="lesson-container" class="card"></div>
       <button class="btn secondary" onclick="switchTab('trilha')">Voltar à Trilha</button>
     </section>
 
-    <!-- TAB 2: BÍBLIA / VERSÍCULO DO DIA -->
+    <!-- 4 POR 4 VIEW -->
+    <section id="view-4x4" class="view">
+      <div class="card">
+        <h3>Desafio 4 por 4</h3>
+        <p style="font-size:0.86rem; color:var(--muted); margin-top:4px;">
+          Selecione 4 termos que pertencem à mesma categoria.
+        </p>
+        <div id="solved-groups"></div>
+        <div id="grid-4x4" class="grid-4x4"></div>
+        <p id="game-4x4-feedback" class="feedback"></p>
+        <button class="btn" onclick="check4x4Selection()">Confirmar Grupo</button>
+        <button class="btn secondary" onclick="switchTab('trilha')">Voltar à Trilha</button>
+      </div>
+    </section>
+
+    <!-- TAB 2: BÍBLIA -->
     <section id="view-biblia" class="view">
       <div class="card">
-        <h3>Leitura do Dia</h3>
+        <h3>Versículo do Dia</h3>
         <p id="daily-ref" style="color: var(--primary); font-weight: 800; margin-top: 8px;"></p>
-        <p id="daily-summary" style="margin-top: 8px; line-height: 1.5;"></p>
-        <button class="btn" onclick="saveDailyVerseToNotes()">Salvar reflexão nas Notas</button>
+        <p id="daily-summary" style="margin-top: 6px; line-height: 1.5;"></p>
+        <button class="btn" onclick="saveDailyVerseToNotes()">Salvar nas Notas</button>
+      </div>
+
+      <div class="card">
+        <h3>Ler Capítulo Completo</h3>
+        <div class="bible-controls">
+          <select id="bible-book"></select>
+          <input id="bible-chapter" type="number" min="1" value="1" />
+        </div>
+        <button class="btn" onclick="loadBibleChapter()">Abrir Capítulo</button>
+        <p id="chapter-status" class="feedback" style="color:var(--muted);"></p>
+        <div id="chapter-text" class="bible-text"></div>
       </div>
     </section>
 
@@ -52,7 +79,7 @@
         <h3>Diário Espiritual & Pedidos de Oração</h3>
         <input id="note-title" type="text" placeholder="Título (ex.: Culto de Domingo)" />
         <textarea id="note-body" rows="4" placeholder="Escreva suas reflexões, versículos ou pedidos..."></textarea>
-        <button class="btn" onclick="addNote()">Salvar Nota</button>
+        <button class="btn" id="save-note-btn" onclick="addOrUpdateNote()">Salvar Nota</button>
       </div>
       <div class="card">
         <h4>Minhas Notas</h4>
@@ -69,11 +96,12 @@
         <p>Lições concluídas: <strong id="profile-completed">0</strong></p>
       </div>
       <div class="card">
-        <h4>Compartilhar com a Igreja</h4>
-        <p style="font-size: 0.9rem; color: var(--muted); margin-top: 6px;">
-          Envie o link deste aplicativo para os seus irmãos no WhatsApp. No Chrome (Android), basta tocar em "Instalar aplicativo".
+        <h4>Instalar & Compartilhar</h4>
+        <button id="install-pwa-btn" class="btn" style="display:none;">Instalar Assembleia no Telemóvel</button>
+        <p style="font-size: 0.9rem; color: var(--muted); margin-top: 8px;">
+          Envie o link deste aplicativo para os seus irmãos no WhatsApp.
         </p>
-        <button class="btn" onclick="copyShareLink()">Copiar link do Assembleia</button>
+        <button class="btn secondary" onclick="copyShareLink()">Copiar link do Assembleia</button>
         <p id="share-feedback" class="feedback"></p>
       </div>
     </section>
