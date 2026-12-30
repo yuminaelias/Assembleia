@@ -1,0 +1,10 @@
+{
+  "name": "Assembleia — Crescimento Espiritual",
+  "short_name": "Assembleia",
+  "description": "Leitura diária, quiz bíblico e notas espirituais no estilo Duolingo.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#2D6A4F",
+  "orientation": "portrait"
+}
