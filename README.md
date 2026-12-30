@@ -6,10 +6,10 @@
 - **Trilha de Lições (Gamificada):** Unidades com progresso, pontos de XP, corações e contagem de ofensiva diária (*streak*).
   - *Unidade 1:* Parábolas de Jesus
   - *Unidade 2:* Milagres de Jesus
-- **Bíblia & Versículo do Dia:** Integração com a API gratuita [`bible-api.com`](https://bible-api.com/) (tradução Almeida) para exibir o versículo do dia e carregar capítulos completos com seletor de livro e capítulo.
+- **Bíblia & Versículo do Dia:** Integração com a API gratuita [`bolls.life`](https://bolls.life/) (tradução **ARA** — Almeida Revista e Atualizada) para exibir o versículo do dia e carregar capítulos completos com seletor de livro e capítulo.
 - **Desafio da Semana (4 por 4):** Minijogo de conexões bíblicas onde o utilizador agrupa 4 termos relacionados para ganhar XP extra.
 - **Diário Espiritual & Pedidos de Oração:** Bloco de notas privado salvo localmente no dispositivo (`localStorage`), com opções para criar, editar e apagar notas, além de salvar reflexões diretamente da aba *Bíblia*.
-- **PWA & Modo Offline:** Suporte a instalação no Chrome (Android) e cache dos ficheiros principais via Service Worker (`v2`).
+- **PWA & Modo Offline:** Suporte a instalação no Chrome (Android) e cache dos ficheiros principais via Service Worker (`v3`).
 
 ## Como usar e instalar (Android)
 1. Acede ao link do projeto: `https://yuminaelias.github.io/Assembleia/`
@@ -21,8 +21,8 @@
 Assembleia/
 ├── index.html          # Estrutura principal das abas e ecrãs
 ├── styles.css          # Estilos mobile-first (Trilha, Bíblia, Notas e 4 por 4)
-├── app.js              # Lógica do app, API da Bíblia, quiz, 4x4 e localStorage
+├── app.js              # Lógica do app, Bolls.life API, quiz, 4x4 e localStorage
 ├── data.js             # Unidades, lições, perguntas, livros bíblicos e grupos 4x4
 ├── manifest.json       # Configuração da PWA e ícone SVG embutido
-├── service-worker.js   # Cache offline (v2)
+├── service-worker.js   # Cache offline (v3)
 └── README.md           # Documentação do projeto
