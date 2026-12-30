@@ -1,1 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2D6A4F" />
+  <title>Assembleia</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Assembleia</div>
+    <div class="stats">
+      <span id="stat-streak">🔥 0</span>
+      <span id="stat-xp">⭐ 0</span>
+      <span id="stat-hearts">❤️ 5</span>
+    </div>
+  </header>
 
+  <main>
+    <!-- TAB 1: TRILHA -->
+    <section id="view-trilha" class="view active">
+      <div class="unit-header">
+        <h2 id="unit-title">Unidade 1: Parábolas de Jesus</h2>
+        <p style="font-size: 0.88rem; opacity: 0.9; margin-top: 4px;">
+          Complete uma lição por dia para manter sua ofensiva!
+        </p>
+      </div>
+      <div id="lesson-path" class="path"></div>
+    </section>
+
+    <!-- QUIZ MODAL / VIEW -->
+    <section id="view-lesson" class="view">
+      <div id="lesson-container" class="card"></div>
+      <button class="btn secondary" onclick="switchTab('trilha')">Voltar à Trilha</button>
+    </section>
+
+    <!-- TAB 2: BÍBLIA / VERSÍCULO DO DIA -->
+    <section id="view-biblia" class="view">
+      <div class="card">
+        <h3>Leitura do Dia</h3>
+        <p id="daily-ref" style="color: var(--primary); font-weight: 800; margin-top: 8px;"></p>
+        <p id="daily-summary" style="margin-top: 8px; line-height: 1.5;"></p>
+        <button class="btn" onclick="saveDailyVerseToNotes()">Salvar reflexão nas Notas</button>
+      </div>
+    </section>
+
+    <!-- TAB 3: NOTAS -->
+    <section id="view-notas" class="view">
+      <div class="card">
+        <h3>Diário Espiritual & Pedidos de Oração</h3>
+        <input id="note-title" type="text" placeholder="Título (ex.: Culto de Domingo)" />
+        <textarea id="note-body" rows="4" placeholder="Escreva suas reflexões, versículos ou pedidos..."></textarea>
+        <button class="btn" onclick="addNote()">Salvar Nota</button>
+      </div>
+      <div class="card">
+        <h4>Minhas Notas</h4>
+        <div id="notes-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: GRUPO -->
+    <section id="view-grupo" class="view">
+      <div class="card">
+        <h3>Meu Progresso</h3>
+        <p style="margin-top: 8px;">XP Total: <strong id="profile-xp">0</strong></p>
+        <p>Ofensiva atual: <strong id="profile-streak">0</strong> dias</p>
+        <p>Lições concluídas: <strong id="profile-completed">0</strong></p>
+      </div>
+      <div class="card">
+        <h4>Compartilhar com a Igreja</h4>
+        <p style="font-size: 0.9rem; color: var(--muted); margin-top: 6px;">
+          Envie o link deste aplicativo para os seus irmãos no WhatsApp. No Chrome (Android), basta tocar em "Instalar aplicativo".
+        </p>
+        <button class="btn" onclick="copyShareLink()">Copiar link do Assembleia</button>
+        <p id="share-feedback" class="feedback"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="trilha" onclick="switchTab('trilha')">
+      <span>🗺️</span><span>Trilha</span>
+    </button>
+    <button class="nav-btn" data-tab="biblia" onclick="switchTab('biblia')">
+      <span>📖</span><span>Bíblia</span>
+    </button>
+    <button class="nav-btn" data-tab="notas" onclick="switchTab('notas')">
+      <span>📝</span><span>Notas</span>
+    </button>
+    <button class="nav-btn" data-tab="grupo" onclick="switchTab('grupo')">
+      <span>👥</span><span>Grupo</span>
+    </button>
+  </nav>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
