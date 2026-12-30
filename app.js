@@ -251,6 +251,13 @@ function check4x4Selection() {
 
 
   // ---------- BÍBLIA API (Bolls.life - sem CORS) ----------
+function initBibleSelector() {
+  const select = document.getElementById("bible-book");
+  select.innerHTML = APP_DATA.bibleBooks
+    .map((b, i) => `<option value="${i}">${b.name}</option>`)
+    .join("");
+}
+
 async function renderDailyVerse() {
   const ref = APP_DATA.dailyRefs[new Date().getDate() % APP_DATA.dailyRefs.length];
   document.getElementById("daily-ref").textContent = ref.label;
