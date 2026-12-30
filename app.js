@@ -1,4 +1,4 @@
-const STORAGE_KEY = "assembleia_state_v2";
+const STORAGE_KEY = "assembleia_state_v3";
 
 const defaultState = {
   xp: 0,
@@ -249,31 +249,28 @@ function check4x4Selection() {
   render4x4();
 }
 
-// ---------- BÍBLIA API ----------
-function initBibleSelector() {
-  const select = document.getElementById("bible-book");
-  select.innerHTML = APP_DATA.bibleBooks
-    .map((b, i) => `<option value="${i}">${b.name}</option>`)
-    .join("");
-}
 
+  // ---------- BÍBLIA API (Bolls.life - sem CORS) ----------
 async function renderDailyVerse() {
   const ref = APP_DATA.dailyRefs[new Date().getDate() % APP_DATA.dailyRefs.length];
-  document.getElementById("daily-ref").textContent = ref;
+  document.getElementById("daily-ref").textContent = ref.label;
   document.getElementById("daily-summary").textContent = "A carregar versículo...";
 
   try {
-    const res = await fetch(`https://bible-api.com/${encodeURIComponent(ref)}?translation=almeida`);
-    const data = await res.json();
-    document.getElementById("daily-summary").textContent = data.text.trim();
-  } catch {
+    const res = await fetch(`https://bolls.life/get-text/ARA/${ref.bookId}/${ref.chapter}/`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const verses = await res.json();
+    const target = verses.find((v) => v.verse === ref.verse) || verses[0];
+    document.getElementById("daily-summary").textContent = target.text.replace(/<[^>]*>/g, "").trim();
+  } catch (err) {
+    console.error("Erro Versículo do Dia:", err);
     document.getElementById("daily-summary").textContent =
-      "Sem ligação à internet no momento. Abre novamente quando tiveres dados.";
+      "Não foi possível carregar o versículo agora. Tenta novamente em instantes.";
   }
 }
 
 async function loadBibleChapter() {
-  const bookIndex = document.getElementById("bible-book").value;
+  const bookIndex = parseInt(document.getElementById("bible-book").value, 10);
   const chapter = Math.max(1, parseInt(document.getElementById("bible-chapter").value, 10) || 1);
   const book = APP_DATA.bibleBooks[bookIndex];
   const statusEl = document.getElementById("chapter-status");
@@ -283,15 +280,16 @@ async function loadBibleChapter() {
   textEl.textContent = "";
 
   try {
-    const query = `${book.api} ${chapter}`;
-    const res = await fetch(`https://bible-api.com/${encodeURIComponent(query)}?translation=almeida`);
-    const data = await res.json();
+    const res = await fetch(`https://bolls.life/get-text/ARA/${book.id}/${chapter}/`);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const verses = await res.json();
     statusEl.textContent = `${book.name} ${chapter}`;
-    textEl.textContent = data.verses
-      ? data.verses.map((v) => `${v.verse}. ${v.text.trim()}`).join("\n")
-      : data.text.trim();
-  } catch {
-    statusEl.textContent = "Não foi possível carregar o capítulo agora (verifica a internet).";
+    textEl.textContent = verses
+      .map((v) => `${v.verse}. ${v.text.replace(/<[^>]*>/g, "").trim()}`)
+      .join("\n");
+  } catch (err) {
+    console.error("Erro Capítulo:", err);
+    statusEl.textContent = `Erro ao carregar (${err.message}).`;
   }
 }
 
